@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beyond the Black Box: XAI in Healthcare</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #F9FAFB;
+            --bg-card: #FFFFFF;
+            --text-primary: #1F2937;
+            --text-secondary: #6B7280;
+            --accent-sage: #8B9D83;
+            --accent-slate: #94A3B8;
+            --accent-rose: #D4A5A5;
+            --border-light: #E5E7EB;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.08);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphic Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(229, 231, 235, 0.5);
+            padding: 0;
+        }
+
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+        }
+
+        .nav-brand {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+            list-style: none;
+        }
+
+        .nav-link {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.3s ease;
+            padding: 0.5rem 0;
+            border-bottom: 2px solid transparent;
+        }
+
+        .nav-link:hover {
+            color: var(--accent-sage);
+        }
+
+        .nav-link.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent-sage);
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 6rem 2rem 4rem;
+            min-height: 100vh;
+        }
+
+        /* Page Transitions */
+        .page {
+            display: none;
+            opacity: 0;
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 4rem 0 6rem;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 300;
+            letter-spacing: -0.03em;
+            color: var(--text-primary);
+            margin-bottom: 1.5rem;
+            line-height: 1.1;
+        }
+
+        .hero h1 strong {
+            font-weight: 600;
+        }
+
+        .hero p {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+            margin-bottom: 1rem;
+        }
+
+        .hero .meta {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: 2rem;
+            font-weight: 400;
+        }
+
+        .hero .meta strong {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        /* Navigation Grid */
+        .nav-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 4rem;
+        }
+
+        .nav-card {
+            background: var(--bg-card);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            border: 1px solid var(--border-light);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--accent-sage);
+        }
+
+        .nav-card h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.02em;
+        }
+
+        .nav-card p {
+            font-size: 0.9375rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            font-weight: 400;
+        }
+
+        /* Section Headers */
+        .section-header {
+            margin-bottom: 3rem;
+        }
+
+        .section-header h2 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            letter-spacing: -0.02em;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .section-header p {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .card h3 {
+            font-size: 1.375rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1.25rem;
+            letter-spacing: -0.02em;
+        }
+
+        .card p {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            font-size: 1rem;
+            font-weight: 400;
+            margin-bottom: 1rem;
+        }
+
+        .card ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .card ul li {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+
+        .card ul li:before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0.7em;
+            width: 6px;
+            height: 6px;
+            background: var(--accent-sage);
+            border-radius: 50%;
+        }
+
+        /* Grid Layout */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Mini Cards */
+        .mini-card {
+            background: var(--bg-card);
+            border-radius: 1rem;
+            padding: 2rem;
+            border-left: 3px solid var(--accent-sage);
+            border: 1px solid var(--border-light);
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .mini-card:hover {
+            transform: translateX(4px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .mini-card h4 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.01em;
+        }
+
+        .mini-card p {
+            color: var(--text-secondary);
+            line-height: 1.7;
+            font-size: 0.9375rem;
+            font-weight: 400;
+        }
+
+        /* Accent boxes */
+        .accent-box {
+            background: linear-gradient(135deg, rgba(139, 157, 131, 0.08) 0%, rgba(139, 157, 131, 0.04) 100%);
+            border-radius: 1.5rem;
+            padding: 2.5rem;
+            margin: 2rem 0;
+            border: 1px solid rgba(139, 157, 131, 0.2);
+        }
+
+        .accent-box h4 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 1rem;
+            letter-spacing: -0.02em;
+        }
+
+        .accent-box p {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            font-weight: 400;
+        }
+
+        .accent-box ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .accent-box ul li {
+            color: var(--text-secondary);
+            line-height: 1.8;
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+
+        .accent-box ul li:before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0.7em;
+            width: 6px;
+            height: 6px;
+            background: var(--accent-sage);
+            border-radius: 50%;
+        }
+
+        /* Interview Cards */
+        .interview-card {
+            background: var(--bg-card);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+        }
+
+        .interview-card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .interview-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .interview-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-sage) 0%, var(--accent-slate) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.125rem;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .interview-info h4 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.25rem;
+            letter-spacing: -0.01em;
+        }
+
+        .interview-info p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        .quote {
+            background: rgba(139, 157, 131, 0.05);
+            border-left: 3px solid var(--accent-sage);
+            padding: 1.25rem 1.5rem;
+            margin: 1.25rem 0;
+            font-style: italic;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            border-radius: 0.5rem;
+            font-size: 0.9375rem;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.375rem 0.875rem;
+            border-radius: 0.5rem;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            background: rgba(139, 157, 131, 0.1);
+            color: var(--accent-sage);
+            border: 1px solid rgba(139, 157, 131, 0.2);
+        }
+
+        /* Highlight text */
+        .highlight {
+            background: rgba(139, 157, 131, 0.15);
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.25rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 3rem 2rem 2rem;
+            margin-top: 4rem;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            line-height: 1.8;
+            font-weight: 400;
+            margin: 0.5rem 0;
+        }
+
+        .footer strong {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero h1 {
+                font-size: 2.25rem;
+            }
+
+            .section-header h2 {
+                font-size: 1.875rem;
+            }
+
+            .grid-2, .grid-3 {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-links {
+                gap: 1rem;
+                font-size: 0.8125rem;
+            }
+
+            .nav-container {
+                padding: 1rem;
+            }
+
+            .container {
+                padding: 5rem 1.5rem 3rem;
+            }
+
+            .card, .mini-card, .accent-box {
+                padding: 1.75rem;
+            }
+        }
+
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Selection */
+        ::selection {
+            background: rgba(139, 157, 131, 0.2);
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav>
+        <div class="nav-container">
+            <div class="nav-brand">XAI in Healthcare</div>
+            <ul class="nav-links">
+                <li class="nav-link active" onclick="showPage(0)">Home</li>
+                <li class="nav-link" onclick="showPage(1)">Article</li>
+                <li class="nav-link" onclick="showPage(2)">Perspective</li>
+                <li class="nav-link" onclick="showPage(3)">Interviews</li>
+                <li class="nav-link" onclick="showPage(4)">Synthesis</li>
+                <li class="nav-link" onclick="showPage(5)">Future</li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- PAGE 0: HOME -->
+        <div class="page active" id="page-0">
+            <div class="hero">
+                <h1>Beyond the <strong>Black Box</strong></h1>
+                <p>Why Explainable AI is the Future of Healthcare</p>
+                <div class="meta">
+                    <strong>Abdulrahman AbouZaid</strong> (b00098469) & <strong>Laila Yousef</strong> (g00099542)<br>
+                    ISA301: Fundamentals of Database Management | Spring 2026<br>
+                    American University of Sharjah
+                </div>
+            </div>
+
+            <div class="nav-grid">
+                <div class="nav-card" onclick="showPage(1)">
+                    <h3>Decoding the Article</h3>
+                    <p>Understanding the main arguments, risks, and solutions presented in the research on explainable AI in clinical decision support systems.</p>
+                </div>
+
+                <div class="nav-card" onclick="showPage(2)">
+                    <h3>Our Perspective</h3>
+                    <p>Personal reflections on XAI from our standpoint as Information Systems students, including our stance and connections to database management.</p>
+                </div>
+
+                <div class="nav-card" onclick="showPage(3)">
+                    <h3>Voices from the Field</h3>
+                    <p>Interviews with students from Dentistry, Law, and Marketing, offering diverse perspectives on AI explainability and trust.</p>
+                </div>
+
+                <div class="nav-card" onclick="showPage(4)">
+                    <h3>Connecting the Dots</h3>
+                    <p>Synthesizing insights from the article, our personal views, and cross-disciplinary interview findings into a cohesive analysis.</p>
+                </div>
+
+                <div class="nav-card" onclick="showPage(5)">
+                    <h3>Looking Ahead</h3>
+                    <p>Implications for the future of healthcare AI, professional commitments, and the path toward trustworthy artificial intelligence.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 1: ARTICLE -->
+        <div class="page" id="page-1">
+            <div class="section-header">
+                <h2>Decoding the Article</h2>
+                <p>Understanding the Core Message</p>
+            </div>
+
+            <div class="card">
+                <h3>Main Argument</h3>
+                <p>The article argues that <span class="highlight">explainability in AI isn't optional, it's essential</span> for building trust, ensuring accountability, and protecting the quality of clinical thinking in healthcare. Without transparency, even highly accurate AI systems can cause harm through bias, reduce healthcare professionals' skills, and create legal and ethical problems.</p>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <div class="mini-card">
+                        <h4>The De-Skilling of Clinical Reasoning</h4>
+                        <p>When clinicians can't understand AI outputs, they may stop thinking critically and rely on systems without questioning them. This leads to a loss of diagnostic skills, especially dangerous for students and trainees.</p>
+                    </div>
+
+                    <div class="mini-card">
+                        <h4>Misleading "Data Shortcuts"</h4>
+                        <p>AI models can learn from irrelevant details (like hospital-specific labels or machine types) instead of actual disease signals. This produces misleading results that look accurate but are based on flawed logic.</p>
+                    </div>
+
+                    <div class="mini-card">
+                        <h4>The Bias in the "Black Box"</h4>
+                        <p>Using stand-ins like "healthcare costs" can build in historical inequalities, systematically underestimating the needs of minority populations and continuing discriminatory practices.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="mini-card">
+                        <h4>Audit the ML Lifecycle</h4>
+                        <p>Build in explainability at every stage, from checking demographic bias in data collection to monitoring changes after deployment. Use tools like SHAP, LIME, and Grad-CAM to ensure transparency.</p>
+                    </div>
+
+                    <div class="mini-card">
+                        <h4>Standardization via Data Documentation</h4>
+                        <p>Use "datasheets for datasets" and model cards to track data sources, preprocessing steps, known limitations, and changes. This builds trust across different fields.</p>
+                    </div>
+
+                    <div class="mini-card">
+                        <h4>Human-in-the-Loop Accountability</h4>
+                        <p>AI should support doctors, not replace them. The doctor stays responsible for final decisions, keeping professional integrity and legal accountability intact.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="accent-box">
+                    <h4>What Stood Out Most</h4>
+                    <p>The idea that hit us most was that trust in healthcare AI can't exist without transparency. If doctors and patients can't understand or question an AI's decision, then its usefulness, no matter how accurate, becomes limited.</p>
+                </div>
+
+                <div class="accent-box">
+                    <h4>Most Challenging Aspect</h4>
+                    <p>The hardest part to understand was how explainability can work without hurting model performance, especially with complex models like deep learning systems.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: PERSPECTIVE -->
+        <div class="page" id="page-2">
+            <div class="section-header">
+                <h2>Our Perspective</h2>
+                <p>Personal Reflections & Development</p>
+            </div>
+
+            <div class="card">
+                <h3>Our Background & Initial Understanding</h3>
+                <p><strong>Who We Are:</strong> We're juniors studying Information Systems and Business Analytics at the American University of Sharjah. Before this assignment, we hadn't formally learned about "Explainable AI" (XAI).</p>
+                <p style="margin-top: 1rem;"><strong>Our Initial View:</strong> Before reading this article, our understanding of AI in healthcare was pretty limited. We mainly thought of it as diagnostic tools, AI systems that help detect diseases from medical images, predict patient outcomes, or help doctors make faster decisions. We didn't really think deeply about the transparency, accountability, or ethical implications behind how these systems make decisions.</p>
+            </div>
+
+            <div class="accent-box">
+                <h4>The Biggest Surprise</h4>
+                <p>What shocked us most was the risk of bias and data quality issues in healthcare AI systems. We hadn't fully understood how much AI models depend on historical data and how flawed or incomplete data can directly lead to unfair or unsafe medical decisions.</p>
+            </div>
+
+            <div class="card">
+                <h3>Connection to Our Field</h3>
+                <p>As students learning database management in ISA301, this article completely changed how we see databases. We now see them <strong>not just as storage systems, but as foundations for ethical and reliable AI</strong>. Poor database design can lead to biased models. Concepts like data normalization, validation, and governance directly affect how trustworthy AI systems can be.</p>
+            </div>
+
+            <div class="accent-box">
+                <h4>Our Stance: We Strongly Agree That XAI is Critical</h4>
+                <p style="margin-bottom: 1rem;"><strong>Why We Hold This View:</strong></p>
+                <ul>
+                    <li>From a database management perspective, we understand that data is never neutral. Poor data design, incomplete records, or biased datasets directly affect outputs.</li>
+                    <li>In healthcare, these outputs can influence life or death decisions, making explainability not just a technical feature but an ethical necessity.</li>
+                    <li>Without transparency, we can't check if an AI system is making decisions based on meaningful clinical signals or irrelevant shortcuts.</li>
+                </ul>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <h3>How Our Academic Background Influences Our View</h3>
+                    <p>Studying Information Systems has taught us that systems are only as good as their inputs. The article's focus on data quality directly connects to what we learn in ISA301 about database integrity.</p>
+                </div>
+
+                <div class="card">
+                    <h3>Personal Context</h3>
+                    <p>We regularly use AI tools like ChatGPT, which has made us more aware of how AI influences everyday decisions. Our overall view toward AI is cautiously optimistic.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 3: INTERVIEWS -->
+        <div class="page" id="page-3">
+            <div class="section-header">
+                <h2>Voices from the Field</h2>
+                <p>Perspectives from Different Disciplines</p>
+            </div>
+
+            <div class="card">
+                <h3>Why We Chose These Interviewees</h3>
+                <p>We interviewed three students from different fields because each one represents an area that connects with healthcare AI from a unique and valuable angle:</p>
+                <ul>
+                    <li><strong>Anita (Dentistry):</strong> Gave us direct clinical perspective on how AI could affect patient care and professional decision-making</li>
+                    <li><strong>Hala (Law):</strong> Offered legal and ethical viewpoints on responsibility, liability, and accountability when AI systems make errors</li>
+                    <li><strong>Razan (Marketing):</strong> Shared perspectives on public perception, communication, and how trust in AI technologies is built or lost</li>
+                </ul>
+            </div>
+
+            <div class="grid-3">
+                <div class="interview-card">
+                    <div class="interview-header">
+                        <div class="interview-avatar">A</div>
+                        <div class="interview-info">
+                            <h4>Anita Khalvandi</h4>
+                            <p><span class="badge">Dentistry</span></p>
+                            <p style="font-size: 0.8125rem; margin-top: 0.25rem;">Gulf Medical University</p>
+                        </div>
+                    </div>
+
+                    <div class="quote">
+                        I wouldn't feel comfortable with that at all. In healthcare, especially in dentistry and medicine, understanding why a decision is made is really important.
+                    </div>
+
+                    <p style="margin-top: 1rem; color: var(--text-secondary); font-size: 0.9375rem;"><strong>Key Perspective:</strong> Stressed that learning requires understanding the thinking process, not just accepting final answers. AI without explanation could hurt clinical education.</p>
+                </div>
+
+                <div class="interview-card">
+                    <div class="interview-header">
+                        <div class="interview-avatar">H</div>
+                        <div class="interview-info">
+                            <h4>Hala Mekki</h4>
+                            <p><span class="badge">Law</span></p>
+                            <p style="font-size: 0.8125rem; margin-top: 0.25rem;">Middlesex University</p>
+                        </div>
+                    </div>
+
+                    <div class="quote">
+                        Medical decisions directly affect people's lives, so there needs to be transparency. Without explanations, it becomes difficult to justify decisions or defend them if something goes wrong.
+                    </div>
+
+                    <p style="margin-top: 1rem; color: var(--text-secondary); font-size: 0.9375rem;"><strong>Key Perspective:</strong> Made clear that responsibility can't be shifted to machines. From a legal standpoint, there must be a clear person or entity that can be held accountable.</p>
+                </div>
+
+                <div class="interview-card">
+                    <div class="interview-header">
+                        <div class="interview-avatar">R</div>
+                        <div class="interview-info">
+                            <h4>Razan Shewil</h4>
+                            <p><span class="badge">Marketing</span></p>
+                            <p style="font-size: 0.8125rem; margin-top: 0.25rem;">American University of Sharjah</p>
+                        </div>
+                    </div>
+
+                    <div class="quote">
+                        When something explains itself, it feels more reliable and less intimidating. Without explanations, it can feel scary because you don't really know what's happening behind the scenes.
+                    </div>
+
+                    <p style="margin-top: 1rem; color: var(--text-secondary); font-size: 0.9375rem;"><strong>Key Perspective:</strong> Pointed out that people trust what they understand. Over-reliance on AI without questioning could be dangerous if mistakes are overlooked.</p>
+                </div>
+            </div>
+
+            <div class="accent-box">
+                <h4>What Surprised Us Most</h4>
+                <p>We were especially surprised by Hala's focus on legal responsibility, specifically the question of who is accountable when an AI system makes a harmful decision. This brought up concerns we hadn't thought about before, particularly around liability and the legal implications of unclear AI systems in medical malpractice cases.</p>
+            </div>
+        </div>
+
+        <!-- PAGE 4: SYNTHESIS -->
+        <div class="page" id="page-4">
+            <div class="section-header">
+                <h2>Connecting the Dots</h2>
+                <p>Synthesizing Insights & Drawing Connections</p>
+            </div>
+
+            <div class="accent-box" style="text-align: center; padding: 3rem;">
+                <h4 style="font-size: 1.75rem; margin-bottom: 1rem;">Trust Requires Transparency</h4>
+                <p style="font-size: 1.125rem;">Even though they came from three completely different fields, all interviewees agreed on this one main principle.</p>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <h3>How Interview Findings Connect to the Article</h3>
+                    <div class="mini-card">
+                        <h4>De-skilling Risk</h4>
+                        <p>Anita's concern about students "accepting AI without questioning" directly supports the article's warning about automation bias and the loss of clinical thinking.</p>
+                    </div>
+                    <div class="mini-card">
+                        <h4>Legal Implications</h4>
+                        <p>Hala's focus on accountability echoes the article's discussion of regulatory frameworks (EU AI Act, FDA guidelines) requiring explainability for liability purposes.</p>
+                    </div>
+                    <div class="mini-card">
+                        <h4>Public Trust</h4>
+                        <p>Razan's point that "people trust what they understand" supports the article's argument that XAI is essential for adoption and acceptance of AI in healthcare.</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Cross-Field Analysis</h3>
+                    <div class="mini-card">
+                        <h4>Clinical Perspective (Dentistry)</h4>
+                        <p>Views AI as a support tool, requires explanation for educational and diagnostic value.</p>
+                    </div>
+                    <div class="mini-card">
+                        <h4>Legal Perspective (Law)</h4>
+                        <p>Views AI through lens of responsibility and evidence, requires explanation for accountability and justification.</p>
+                    </div>
+                    <div class="mini-card">
+                        <h4>Marketing Perspective (Marketing)</h4>
+                        <p>Views AI through lens of user experience and trust, requires explanation for adoption and confidence.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Integration: Our View + Article + Interviews</h3>
+                <p>The article argues that explainability starts with data quality, and our database management background has taught us that poor data design creates widespread problems. The interviews show that these problems show up differently across different areas:</p>
+                <ul style="margin-top: 1rem;">
+                    <li><strong>In clinical settings:</strong> Poor explanations lead to de-skilling and diagnostic errors</li>
+                    <li><strong>In legal contexts:</strong> Lack of transparency creates liability and accountability gaps</li>
+                    <li><strong>In public perception:</strong> Unclear systems create distrust and resistance to adoption</li>
+                </ul>
+                <p style="margin-top: 1rem;">This reinforces our stance that <span class="highlight">XAI isn't optional</span>, it's a basic requirement for responsible AI deployment across all sectors, not just healthcare.</p>
+            </div>
+        </div>
+
+        <!-- PAGE 5: FUTURE -->
+        <div class="page" id="page-5">
+            <div class="section-header">
+                <h2>Looking Ahead</h2>
+                <p>Implications & Future Perspectives</p>
+            </div>
+
+            <div class="card">
+                <h3>Key Takeaways</h3>
+                <div class="grid-2">
+                    <div class="mini-card">
+                        <h4>Explainability Must Start With Data</h4>
+                        <p>Before we can trust AI models, we must trust the data pipelines. Database design, data quality, and documentation are the foundation of trustworthy AI.</p>
+                    </div>
+
+                    <div class="mini-card">
+                        <h4>XAI is Multi-Layered</h4>
+                        <p>Explainability serves different purposes for different people: clinical education, legal accountability, regulatory compliance, and public trust. One size doesn't fit all.</p>
+                    </div>
+
+                    <div class="mini-card">
+                        <h4>Trust is Non-Negotiable in Healthcare</h4>
+                        <p>Unlike other AI applications where "good enough" might work, healthcare decisions affect lives. Accuracy without explainability isn't good enough.</p>
+                    </div>
+
+                    <div class="mini-card">
+                        <h4>Responsibility Can't Be Automated</h4>
+                        <p>AI should improve human decision-making, not replace it. The "human-in-the-loop" principle ensures that accountability stays with qualified professionals.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Implications for Different Professions</h3>
+                <div class="grid-2">
+                    <div class="mini-card">
+                        <h4>For Healthcare Professionals</h4>
+                        <p>Must develop AI literacy to critically evaluate AI recommendations. Training programs need to include XAI tools to prevent de-skilling.</p>
+                    </div>
+                    <div class="mini-card">
+                        <h4>For Legal Professionals</h4>
+                        <p>Need to develop frameworks for AI accountability and liability. Clear documentation will be essential for malpractice cases.</p>
+                    </div>
+                    <div class="mini-card">
+                        <h4>For Database/IT Professionals</h4>
+                        <p>Carry huge responsibility in designing ethical data systems. Data governance and bias detection must be built in from the start.</p>
+                    </div>
+                    <div class="mini-card">
+                        <h4>For Marketing/Communication Professionals</h4>
+                        <p>Must bridge the gap between technical AI capabilities and public understanding. Explainability is key to building trust.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="accent-box">
+                <h4>Our Personal Commitment Moving Forward</h4>
+                <p>As future Information Systems professionals, this assignment has completely changed how we think about our role in the AI world. We're committed to prioritizing explainability, fairness, and transparency in every data system we design or work with.</p>
+            </div>
+
+            <div class="card">
+                <h3>The Future</h3>
+                <p>The future of AI in healthcare, and in all critical areas, depends on our ability to build systems that are not just powerful, but also <strong>understandable, accountable, and trustworthy</strong>.</p>
+                <p style="margin-top: 1rem; font-style: italic; color: var(--text-secondary);">The question isn't whether AI will transform healthcare, it's whether we can ensure that transformation is fair, ethical, and empowering rather than unclear, biased, and harmful.</p>
+            </div>
+
+            <div class="footer">
+                <p><strong>References:</strong> Ahmad, N., Julaihi, A., & Rajalingam, P. (2025). From Data to Diagnosis: Rethinking Clinical Decision Support With Explainable AI. <em>Computer, 58</em>(8), 130-135.</p>
+                <p style="margin-top: 1rem;"><strong>Interviews Conducted:</strong> February 2026 | Anita Khalvandi (Dentistry), Hala Mekki (Law), Razan Shewil (Marketing)</p>
+                <p style="margin-top: 1rem;"><strong>Prepared by:</strong> Abdulrahman AbouZaid (b00098469) & Laila Yousef (g00099542)</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 0;
+        const totalPages = 6;
+
+        function showPage(pageIndex) {
+            // Update page visibility
+            const pages = document.querySelectorAll('.page');
+            const navLinks = document.querySelectorAll('.nav-link');
+            
+            pages.forEach(page => page.classList.remove('active'));
+            navLinks.forEach(link => link.classList.remove('active'));
+            
+            pages[pageIndex].classList.add('active');
+            navLinks[pageIndex].classList.add('active');
+            
+            currentPage = pageIndex;
+            
+            // Smooth scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Initialize
+        showPage(0);
+    </script>
+</body>
+</html>
